@@ -6405,3 +6405,14 @@ Plano imediato:
 - The 10/12 task intake remains preserved as separate documentation. The three
   untracked protected files remain byte-identical. Commit and push follow only
   after final diff and documentation validation.
+
+## 2026-12-10 - FE-COMPACT-ISOLATION-01 published
+
+- The final guarded rerun of `tests/test_shared_file_workspace.py` passed all
+  35 tests with 217.6 MiB peak tree RSS and no native crash or guard abort.
+- Commit `6c22fb1` (`fix(file-searcher): isolate compact mode filters`) was
+  pushed to `origin/COM-15b0904b-2f97-4772-a2e8-609bf05828f4`.
+- `example.py`, `docs/short-description.txt` and `audit-gitleaks.json` remain
+  untracked, outside the commit and byte-identical to the recorded hashes.
+- No subsequent backlog item or automated continuation was started in this
+  session; the next task requires its own bounded stage.
