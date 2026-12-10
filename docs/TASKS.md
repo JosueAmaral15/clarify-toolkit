@@ -383,12 +383,19 @@ checkboxes. O mapeamento integral e as decisoes ficam em
   presets. Tree/Table, operacao pausada e lifecycle mantem ownership sem callbacks
   tardios. Evidencia em
   `docs/reports/CLARIFY_FE_COMPACT_ISOLATION_2026_12_10.md`.
-- [ ] **APP-TOOL-TAB-CLOSE-01: fechar a ferramenta ativa com Ctrl+W.** Quando o
+- [x] **APP-TOOL-TAB-CLOSE-01: fechar a ferramenta ativa com Ctrl+W.** Quando o
   foco pertencer ao workspace principal, `Ctrl+W` fecha a aba de ferramenta ativa
   usando seu contrato de close/cancel/recovery. No Clarify Editor, definir
   precedencia clara entre fechar arquivo e fechar tool para nao perder buffers;
   dialogs e campos nao podem receber o atalho indevidamente. Integrar registro,
   customizacao, F1 e deteccao de conflitos.
+  Entregue em 10/12/2026: uma unica `QAction` do `MainWindow` possui o atalho
+  fisico e o registro central. Foco no documento do Editor fecha somente a guia
+  de arquivo; foco na barra de tools fecha a tool pelo contrato
+  `request_tab_close`; campos de entrada e dialogs ficam isolados. Customizacao,
+  F1, conflitos e rebuild por idioma reutilizam o registro efetivo, sem uma
+  segunda rota no `EditorDock`. Evidencia em
+  `docs/reports/CLARIFY_APP_TOOL_TAB_CLOSE_2026_12_10.md`.
 - [ ] **APP-JOB-CENTER-01: colocar operacoes em segundo plano e acompanha-las.**
   Criar um centro unico, limitado e acessivel de jobs por tool/guia, com estado,
   progresso, inicio, duracao e estimativa honesta quando calculavel. Operacoes

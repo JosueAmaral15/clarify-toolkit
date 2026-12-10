@@ -6416,3 +6416,36 @@ Plano imediato:
   untracked, outside the commit and byte-identical to the recorded hashes.
 - No subsequent backlog item or automated continuation was started in this
   session; the next task requires its own bounded stage.
+
+## 2026-12-10 - APP-TOOL-TAB-CLOSE-01 started
+
+- Capacity is available again and the user authorized continuing from the
+  documented next step. Checkpoint `4662ba3` and its remote branch were clean
+  apart from the three recorded untracked protected files.
+- Work continues on fresh branch
+  `COM-4fe6b92f-e3cc-4170-9f73-83923d2edc7d`, limited to the central `Ctrl+W`
+  contract for closing the active tool tab.
+- The stage will first reproduce current shortcut behavior and audit workspace
+  ownership, tool close/cancel/recovery hooks, Editor file-tab precedence,
+  dialog/input isolation, central shortcut customization, F1 and conflicts.
+- `example.py`, `docs/short-description.txt` and `audit-gitleaks.json` remain
+  untracked and byte-identical. No product edit or test has occurred yet.
+
+## 2026-12-10 - APP-TOOL-TAB-CLOSE-01 completed
+
+- The final baseline proved six missing central-routing behaviors while the
+  field/dialog isolation case already passed. One preliminary test fixture hit
+  the 180-second wall guard during full MainWindow teardown; deferred deletion
+  corrected the harness before production edits, with no native crash.
+- MainWindow now owns one configurable `close_tab` action. It closes ordinary
+  tools through `request_tab_close`, delegates Editor document focus to the
+  active file tab, and treats main tool-tab-bar focus as tool closure.
+- Fields and child dialogs cannot close a tool accidentally. The hosted Editor
+  keeps its clickable File action without registering a duplicate physical
+  shortcut; standalone Editor behavior is unchanged.
+- Nine isolated modules passed 121 tests and skipped 22 tests already marked by
+  their suite. Peak passing tree RSS was 219.6 MiB; whitespace, AST and Pylint
+  E/F checks passed. Evidence is in
+  `docs/reports/CLARIFY_APP_TOOL_TAB_CLOSE_2026_12_10.md`.
+- The protected untracked files remain byte-identical. Commit and push follow
+  after final documentation and diff verification; no next task has started.

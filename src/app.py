@@ -979,18 +979,21 @@ if _PYSIDE:
 
             return tab_index
 
-        def _close_tab(self, index: int):
+        def _close_tab(self, index: int) -> bool:
             """
             Close tab at given index with confirmation if needed.
 
             Args:
                 index: Tab index to close
             """
+            if index < 0 or index >= self.tabs.count():
+                return False
+
             # Get widget at index
             widget = self.tabs.widget(index)
             tab_title = self.tabs.tabText(index)
             if hasattr(widget, "request_tab_close") and not widget.request_tab_close():
-                return
+                return False
 
             # Check for unsaved changes (only for Editor)
             if (not getattr(widget, 'handles_unsaved_tab_close', False)
@@ -1005,7 +1008,7 @@ if _PYSIDE:
                     )
 
                     if reply == QMessageBox.Cancel:
-                        return
+                        return False
                     elif reply == QMessageBox.Save:
                         # Try to save
                         if hasattr(widget, 'save_file') and callable(widget.save_file):
@@ -1034,6 +1037,53 @@ if _PYSIDE:
 
             # Save tab state to QSettings
             self._save_tab_state()
+            return True
+
+        def _close_active_tab_shortcut(self) -> bool:
+            """Close one Editor document or the active main-workspace tool."""
+            if not hasattr(self, "tabs") or self.tabs.count() <= 0:
+                return False
+
+            active_window = QApplication.activeWindow()
+            if active_window is not None and active_window is not self:
+                from PySide6.QtWidgets import QDialog
+
+                if isinstance(active_window, QDialog):
+                    return False
+
+            index = self.tabs.currentIndex()
+            tool = self.tabs.widget(index)
+            if index < 0 or tool is None:
+                return False
+
+            focus = QApplication.focusWidget()
+            focus_in_tool = bool(
+                focus is not None
+                and (focus is tool or tool.isAncestorOf(focus))
+            )
+            if focus_in_tool:
+                from PySide6.QtWidgets import (
+                    QAbstractSpinBox,
+                    QComboBox,
+                    QLineEdit,
+                    QPlainTextEdit,
+                    QTextEdit,
+                )
+
+                is_editor = tool.property("clarify_tool_id") == "editor"
+                if is_editor and isinstance(focus, (QPlainTextEdit, QTextEdit)):
+                    close_document = getattr(tool, "_close_current_tab", None)
+                    return bool(close_document and close_document())
+                if isinstance(
+                    focus,
+                    (QLineEdit, QPlainTextEdit, QTextEdit, QAbstractSpinBox, QComboBox),
+                ):
+                    return False
+                if is_editor:
+                    close_document = getattr(tool, "_close_current_tab", None)
+                    return bool(close_document and close_document())
+
+            return self._close_tab(index)
 
         def _initialize_all_tabs(self):
             """

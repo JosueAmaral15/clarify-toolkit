@@ -128,6 +128,7 @@ class MenuBuilder:
         """Build File menu."""
         from ..i18n import tr
         from ..shortcut_manager import ShortcutManager
+        from PySide6.QtCore import Qt
         from PySide6.QtGui import QAction  # pylint: disable=no-name-in-module
 
         m_file = MenuBuilder._add_menu(menu_bar, "menu.file")
@@ -152,6 +153,24 @@ class MenuBuilder:
         main_window.act_open_editor.setShortcut("Ctrl+E")
         m_file.addAction(main_window.act_open_editor)
         main_window.act_open_editor.triggered.connect(lambda: main_window._show_editor())
+        main_window.act_close_active_tab = QAction(
+            tr("editor.btn_close_tab"), main_window
+        )
+        main_window.act_close_active_tab.setToolTip(
+            tr("shortcuts.desc.close_tab")
+        )
+        ShortcutManager.register_action(
+            main_window.act_close_active_tab,
+            "close_tab",
+            category="File",
+        )
+        main_window.act_close_active_tab.setShortcutContext(
+            Qt.ShortcutContext.WindowShortcut
+        )
+        main_window.act_close_active_tab.triggered.connect(
+            main_window._close_active_tab_shortcut
+        )
+        m_file.addAction(main_window.act_close_active_tab)
         m_file.addSeparator()
 
         main_window.act_exit = QAction(tr("menu.file.exit"), main_window)

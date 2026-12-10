@@ -214,3 +214,10 @@ def test_editor_existing_actions_join_effective_registry(window, qtbot, tmp_path
     assert "find" in action_names
     assert "replace" in action_names
     assert any(binding.category == "Editor Edit" for binding in bindings)
+    assert dock.action_close_tab.property("clarify_shortcut_delegated") is True
+    assert dock.action_close_tab.shortcuts() == []
+    close_bindings = [
+        binding for binding in bindings if binding.action_name == "close_tab"
+    ]
+    assert len(close_bindings) == 1
+    assert close_bindings[0].sequences == ("Ctrl+W",)

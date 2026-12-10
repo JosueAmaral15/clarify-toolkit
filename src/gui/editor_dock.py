@@ -3607,9 +3607,15 @@ class EditorDock(BaseDock):
         action = QAction(tr(spec["text_key"]), self)
         action.setData(action_id)
         action.setCheckable(bool(spec.get("checkable", False)))
+        delegated_close = (
+            action_id == "close_tab" and self._has_central_close_shortcut()
+        )
 
         shortcuts = spec.get("shortcuts")
-        if shortcuts:
+        if delegated_close:
+            action.setProperty("clarify_shortcut_action", "close_tab")
+            action.setProperty("clarify_shortcut_delegated", True)
+        elif shortcuts:
             action.setShortcuts([QKeySequence(item) for item in shortcuts])
         elif spec.get("shortcut_action"):
             action.setShortcuts(
@@ -3649,6 +3655,15 @@ class EditorDock(BaseDock):
         setattr(self, f"action_{action_id}", action)
         self._action_by_id[action_id] = action
         return action
+
+    def _has_central_close_shortcut(self) -> bool:
+        """Return whether a parent workspace owns the physical close shortcut."""
+        parent = self.parentWidget()
+        while parent is not None:
+            if isinstance(getattr(parent, "act_close_active_tab", None), QAction):
+                return True
+            parent = parent.parentWidget()
+        return False
 
     def _action_signal_handlers(self):
         """Return QAction handlers keyed by action id."""
