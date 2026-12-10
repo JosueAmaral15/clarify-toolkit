@@ -6298,3 +6298,110 @@ Plano imediato:
   `docs/reports/CLARIFY_APP_SETTINGS_RESET_2026_11_15.md`.
 - `example.py` and `docs/short-description.txt` remain untracked and
   byte-identical. No continuation was configured for another task.
+
+## 2026-11-15 - FE-COMPACT-ISOLATION-01 started
+
+- The user authorized unattended work on canonical tasks that do not require
+  credentials, external submission or a product decision. The next bounded
+  stage is `FE-COMPACT-ISOLATION-01`, starting from published checkpoint
+  `1f16a88` on branch `COM-15b0904b-2f97-4772-a2e8-609bf05828f4`.
+- AI Presence Monitor 0.15.0 reports the exact Clarify Protocol 2 worker active,
+  task automation and native input enabled, five hooks installed, schema 4
+  integrity OK and all three user services active. No Prompt Rule is currently
+  armed; one exact-session 60-second native continuation may be scheduled only
+  after this stage is complete and another concrete safe task is recorded.
+- The audit will first prove whether hidden Advanced controls affect Compact
+  discovery, filtering, cache identity or results. Compact must use visible
+  controls and documented defaults while retaining Advanced values for a later
+  mode switch.
+- Validation remains serial and isolated with temporary HOME, offscreen Qt,
+  pytest timeout 20 seconds, wall 180 seconds, system RAM 85 percent and
+  process-tree RSS 600 MiB.
+- `example.py`, `docs/short-description.txt` and `audit-gitleaks.json` remain
+  untracked and byte-identical.
+
+## 2026-11-15 - FE-COMPACT-ISOLATION-01 paused by RAM guard
+
+- The audit proved the defect before implementation: Compact currently hides
+  Advanced controls but still reads their filters, conditions and file type in
+  `_snapshot_target`, `_build_filters`, `_list_files` and Tree/Table result
+  synchronization.
+- Four focused regressions were added to
+  `tests/test_shared_file_workspace.py` for immutable plan defaults, cache
+  identity, real searches in both result views and Table synchronization. They
+  remain uncommitted because the guarded reproduction did not reach pytest.
+- The mandatory guard stopped immediately at 85.0 percent system RAM; the test
+  tree itself peaked at only 21.5 MiB. At inspection, 3.7 GiB RAM had 541 MiB
+  available and 4.6 GiB of 8.0 GiB swap was in use. No native crash occurred.
+- Per the stage safety boundary, implementation, further tests, commit, push
+  and native continuation were not attempted. `FE-COMPACT-ISOLATION-01`
+  remains open and this branch is the exact resume point.
+- `example.py`, `docs/short-description.txt` and `audit-gitleaks.json` remain
+  untracked and byte-identical.
+
+## 2026-12-10 - New requirements intake started
+
+- The user interrupted the attempted resume of `FE-COMPACT-ISOLATION-01` and
+  requested that the requirements from the attached `pasted-text.txt` be
+  registered in `docs/TASKS.md` first. The paused implementation and its
+  uncommitted regression tests remain untouched.
+- The intake is being reconciled against canonical IDs before editing so that
+  existing requirements such as Feedback, selection occurrences, paragraph
+  navigation, voice programming, folder sessions, Search/Replace sections and
+  dock placement are extended or referenced rather than duplicated.
+- This documentation-only action will not implement product behavior, run GUI
+  tests, commit, push or schedule an automated continuation.
+
+## 2026-12-10 - New requirements intake completed
+
+- `docs/TASKS.md` now contains a prioritized 10/12/2026 intake with 27 new
+  stable task IDs: seven MUST regressions/integrity items, sixteen SHOULD
+  navigation/search/organization items and four COULD analysis/tool items.
+- Existing canonical tasks were retained for Feedback, selected-occurrence
+  highlighting, multi-monitor/docking/windows, paragraph navigation, voice,
+  Search/Replace sections, folder sessions and Find highlight alignment. Their
+  additional acceptance details are recorded in an explicit cross-reference
+  block instead of duplicate tasks.
+- The concrete single-file `ProjectIndexer` constructor failure, Find focus and
+  span integrity, recursive split parity, reversible File Searcher replacement,
+  local similarity algorithms, Explorer file operations and UML/pseudocode
+  requests are all represented with bounded acceptance criteria.
+- Markdown whitespace and 145 canonical task IDs were checked; no duplicate ID
+  was found. No product code or existing FE Compact regression was changed, and
+  no GUI test, commit, push or automation dispatch was performed.
+- `example.py`, `docs/short-description.txt` and `audit-gitleaks.json` remain
+  untracked and byte-identical.
+
+## 2026-12-10 - FE-COMPACT-ISOLATION-01 resumed
+
+- The user confirmed capacity is available and authorized resuming the accepted
+  task from its documented pause point. Branch, checkpoint, four uncommitted
+  regressions and protected-file hashes still match the 15/11 record.
+- Available RAM is again below the 85 percent guard threshold. The temporary
+  guard was recreated outside the repository with the same RAM 85 percent,
+  tree RSS 600 MiB and wall 180 second limits before rerunning the focused
+  offscreen regressions.
+- The 10/12 documentation intake remains a separate preserved change. Product
+  edits stay limited to Compact/Advanced operational isolation.
+
+## 2026-12-10 - FE-COMPACT-ISOLATION-01 completed
+
+- The guarded baseline reproduced four failures: hidden conditions changed the
+  Compact cache signature, extension filters removed Compact Tree/Table results
+  and Table synchronization reapplied the hidden filter. Peak tree RSS was
+  212.0 MiB with no native crash or guard abort.
+- `FileExplorerDock` now derives one mode-specific operation snapshot. Compact
+  uses `Any`, no user Advanced filters/conditions, long/human defaults and only
+  the documented default exclusions; Advanced continues to consume and retain
+  its widgets and presets.
+- Cache identity includes workspace mode and effective values. Switching modes
+  invalidates the prior universe, while changing hidden Advanced controls does
+  not disturb Compact cache identity. A paused worker keeps its original plan,
+  and stale completion cannot restore an incompatible universe.
+- Ten isolated Qt modules passed 387 tests in separate guarded processes. The
+  highest passing peak tree RSS was 217.2 MiB. `git diff --check`, two AST
+  parses and Pylint E/F passed. Evidence is in
+  `docs/reports/CLARIFY_FE_COMPACT_ISOLATION_2026_12_10.md`.
+- The 10/12 task intake remains preserved as separate documentation. The three
+  untracked protected files remain byte-identical. Commit and push follow only
+  after final diff and documentation validation.

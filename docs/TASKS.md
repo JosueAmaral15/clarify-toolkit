@@ -2,9 +2,205 @@
 
 **Author**: Josué Amaral  
 **Date**: 2025/10/01  
-**Last Update**: 2026/10/27 - estado de guias, Find e instancias de janelas/tools
+**Last Update**: 2026/12/10 - reconciliacao de Editor, Find, File Searcher e tools
 
 Este documento contém todas as tarefas de desenvolvimento do Clarify organizadas por prioridade usando o método MoSCoW (Must Have, Should Have, Could Have, Would Have).
+
+## Entrada Reconciliada - Requisitos De 10/12/2026
+
+Os requisitos fornecidos em `pasted-text.txt` foram preservados abaixo com IDs
+estaveis e criterios de aceite. Itens ja presentes na fila canonica foram
+referenciados ou ampliados, sem criar uma segunda implementacao concorrente.
+Esta entrada nao altera a prioridade da etapa pausada `FE-COMPACT-ISOLATION-01`.
+
+### MUST - Regressoes E Integridade De Edicao
+
+- [ ] **CE-DELETE-SELECTION-NO-CLIPBOARD-01: Delete nao copia a selecao.**
+  Reproduzir o comportamento de texto selecionado seguido de `Delete` ou
+  `Backspace` e garantir que a remocao altere somente o documento e a pilha de
+  undo. O clipboard deve permanecer byte a byte inalterado; Cut continua sendo
+  a unica rota destrutiva que copia antes de remover. Cobrir selecao direta e
+  reversa, multiline, splits, read-only e clipboard com texto ou MIME diverso.
+- [ ] **CE-INDENT-SMART-NORMALIZE-01: adaptar selecao a largura configurada.**
+  Estender `CE-INDENT-01` sem regredi-lo: com aceite explicito do usuario, Tab ou
+  Shift+Tab sobre varias linhas deve completar ou remover apenas a diferenca
+  necessaria para alinhar a indentacao existente ao proximo nivel da preferencia
+  atual. Por exemplo, duas spaces com largura configurada quatro recebem somente
+  mais duas. Preservar tabs reais versus spaces, linhas em niveis diferentes,
+  selecao, undo unico, line endings e arquivos read-only; nunca reformatar o
+  restante do arquivo silenciosamente.
+- [ ] **CE-SESSION-CURSOR-RESTORE-01: restaurar cursor e viewport por arquivo.**
+  Ampliar sessoes de pasta e recovery para guardar, de forma limitada, a posicao
+  logica do cursor, ancora de selecao e viewport de cada buffer salvo ou nao
+  salvo. Ao reabrir o Clarify Toolkit ou a pasta, voltar a linha anterior em vez
+  de sempre iniciar na linha 1, validando offsets contra o conteudo atual e sem
+  misturar identidades entre splits, janelas, arquivos renomeados ou recovery.
+- [ ] **FE-SINGLE-FILE-INDEXER-REGRESSION-01: corrigir `Is File` no indexador.**
+  Reproduzir uma busca textual em um unico arquivo `.ts` com `Is File` marcado
+  que atualmente falha com `ProjectIndexer.__init__() missing 2 required
+  positional arguments: 'target_path' and 'target_is_file'`. Corrigir o contrato
+  entre GUI, plano imutavel e `ProjectIndexer`, sem ampliar para irmaos ou pasta,
+  e cobrir cancelamento, arquivo ausente, encoding e resultado vazio.
+- [ ] **CE-FIND-FOCUS-ESC-01: devolver foco ao editor ao fechar Find com Esc.**
+  Fechar o painel ou janela Find com `Esc` deve restaurar foco e cursor piscante
+  na view de texto ativa, nao na barra de tabs das tools. Preservar consulta,
+  contagem, selecao e split ativo; as setas devem voltar a navegar no documento,
+  sem acionar tabs azuis ou criar uma segunda sessao Find.
+- [ ] **CE-SPLIT-PARITY-01: splits recursivos com grupos equivalentes.** Permitir
+  mais de um Split Down/Right e fazer cada grupo novo oferecer line numbers,
+  menus contextuais, tabs moveis, Find, status, shortcuts e tema equivalentes ao
+  grupo original. Permitir drag-and-drop entre grupos e fechamento/restauracao
+  sem duplicar `QTextDocument`, watcher, recovery ou ownership. A opcao de
+  destacar grupo/arquivo em janela propria deve depender dos contratos seguros
+  de `APP-MULTI-WINDOW-01` e `TOOL-DOCK-PLACEMENT-ACTIONS-01`.
+- [ ] **FE-REPLACE-UNDO-01: tornar substituicoes em arquivos reversiveis.**
+  Antes de Replace First/All, criar um journal limitado e atomico das revisoes
+  realmente escritas, com preview e confirmacao. Expor Undo e Redo somente para
+  o lote valido mais recente, revalidar arquivo/revisao antes de restaurar e
+  bloquear em conflito externo, resultado parcial, erro ou falta de backup.
+  Nunca prometer undo depois de expirar ou apagar o journal.
+
+### SHOULD - Navegacao, Busca E Organizacao
+
+- [ ] **APP-TOOLS-TAXONOMY-02: reorganizar categorias do menu Tools.** Manter
+  `Clarify Editor` em `Tools > Editing` e dividir `Tools > Utilities` em
+  subcategorias coerentes, sem alterar IDs, instancias, shortcuts, favoritos,
+  layouts ou restore. Inventariar todas as tools antes da mudanca, definir
+  categorias traduzidas sem menus excessivamente profundos e preservar aliases
+  para configuracoes antigas. Reconciliar com `APP-TOOLS-INSERT-CATEGORY-01`.
+- [ ] **CE-STATUS-INDEX-ORIGIN-01: permitir linha e coluna base zero.** Adicionar
+  uma preferencia traduzida que alterne a exibicao de `Ln 1 / Col 1` para
+  `Ln 0 / Col 0`, sem mudar offsets internos, Go To Line, Find, selecao ou APIs.
+  Atualizar imediatamente todas as janelas/splits e explicar que a opcao afeta
+  somente a apresentacao do status.
+- [ ] **APP-FIND-AUTO-STEP-01: navegar ou substituir automaticamente por
+  intervalo.** Em superficies Find/Replace compativeis, oferecer checkbox
+  desmarcado por padrao e intervalo limitado em milissegundos, minimo 1 ms, para
+  executar exatamente um Next ou Replace por tick. Manter uma unica operacao por
+  owner, pausar/parar ao fechar, trocar buffer, perder universo ou encontrar
+  erro; impedir timers duplicados, reentrancia e saturacao da GUI. No Find do
+  Editor, manter Enter pressionado pode repetir Next a cada 100 ms, respeitando
+  auto-repeat do Qt sem dupla ativacao.
+- [ ] **CE-FIND-GOTO-OCCURRENCE-01: ir a uma ocorrencia numerada.** No painel
+  Find, permitir informar um indice entre 1 e o total atual para navegar
+  diretamente a primeira, intermediaria ou ultima ocorrencia. Validar limites,
+  consulta vazia, regex invalida e resultados recalculados; preservar navegacao
+  circular, `n de m`, escopos, limites de linha, splits e cursor em falha.
+- [ ] **APP-BROWSE-DEFAULT-HOME-01: iniciar seletores no HOME do usuario.**
+  Centralizar uma factory de diretorio inicial para todos os botoes `Browse...`:
+  usar `$HOME` no Linux e `%USERPROFILE%` ou `%HOMEDRIVE%%HOMEPATH%` no Windows,
+  salvo quando existir ultimo diretorio valido e explicitamente persistido.
+  Nao concatenar variaveis manualmente nem criar diretorios; cobrir HOME ausente,
+  caminho ilegivel, Unicode e testes por plataforma.
+- [ ] **CE-TAB-GROUPS-01: organizar arquivos em grupos de tabs.** Inspirar-se
+  nos grupos do Firefox para criar, nomear, recolher, reabrir e reordenar grupos;
+  adicionar/remover/mover tabs entre grupos e permitir agrupar arquivos abertos
+  por uma busca. Persistir somente metadados limitados por pasta/workspace,
+  preservar dirty/recovery/splits e usar identidades internas, nunca o titulo
+  visivel, como ownership do documento.
+- [ ] **CE-LINE-MARKERS-01: marcadores e anotacoes por linha.** Permitir marcar
+  locais de trabalho e anexar comentarios/metadata a linhas sem inserir texto no
+  documento. Exibir e navegar pelos marcadores, persistir por identidade e
+  revisao de arquivo com limites e tratar deslocamento de linhas, rename,
+  recovery e exclusao sem associar uma anotacao a codigo incorreto. Exportacao
+  ou compartilhamento deve ser explicito.
+- [ ] **CE-SYMBOL-OUTLINE-01: painel navegavel de simbolos.** Complementar
+  `CE-SYMBOL-BREADCRUMB-01` com um painel modeless/dockable que liste classes,
+  metodos e funcoes do arquivo ativo e navegue ao simbolo escolhido. Reutilizar
+  parser/indice compartilhado, atualizar por geracao fora da GUI quando custoso
+  e indicar sintaxe incompleta, linguagem nao suportada e Plain Text sem inventar
+  simbolos.
+- [ ] **CE-EXPLORER-FILE-OPS-01: Cut, Copy, Paste e Duplicate no Explorer.**
+  Adicionar operacoes de arquivo e pasta ao menu contextual do Explorer lateral,
+  com clipboard interno de caminhos, preview do destino e validacao canonica de
+  raiz, symlink, colisao, permissao e ciclo de pasta. Cut so remove a origem apos
+  copia atomica confirmada; Paste/Duplicate nunca sobrescrevem silenciosamente e
+  devem atualizar tabs, watchers, sessoes, recovery e imports conforme contratos
+  existentes.
+- [ ] **CE-TEMP-NOTE-SHORTCUTS-01: atalhos para comandos de notas temporarias.**
+  Registrar cada comando acionavel de Save/Open/Manage/Delete/Export de notas no
+  `ShortcutManager`, com defaults apenas onde nao houver conflito e justificativa
+  explicita nos demais. F1, menus e tooltips devem refletir os atalhos efetivos;
+  nenhuma rota pode executar duas vezes ou ignorar confirmacao de exclusao.
+- [ ] **FE-RESULT-READ-CONTENT-01: visualizar conteudo sem abrir uma tab.** No
+  menu contextual de um arquivo resultado, adicionar `Read File Content` para
+  abrir uma visualizacao modeless, rolavel e somente leitura, posicionada na
+  primeira ocorrencia relevante. Oferecer `Open in Editor`, `Open and Switch to
+  Editor` e `Close`; limitar bytes/encoding, rejeitar binario inseguro e manter
+  leitura fora da GUI sem callbacks tardios.
+- [ ] **FE-RESULT-OPEN-WITH-01: abrir resultado com outro aplicativo.** Adicionar
+  `Open with Application...` usando APIs de desktop e vetor de argumentos, nunca
+  shell. Mostrar arquivo e aplicativo escolhidos antes da execucao, validar que o
+  resultado ainda existe e nao e symlink inseguro, registrar erro sem expor
+  conteudo e nao bloquear a GUI aguardando o processo externo.
+- [ ] **CE-COMMENT-ALIGNMENT-01: comentar selecoes de forma consciente da
+  linguagem.** Alinhar marcadores de linha pela primeira linha aplicavel e, para
+  varias linhas, preferir comentario de bloco somente quando parser, linguagem e
+  contexto tornarem isso seguro. Nao tratar `'''` Python automaticamente como
+  comentario: distinguir docstring/string por AST e fallback honesto. Preservar
+  indentacao, selecao e undo unico; evitar comentar dentro de strings ou produzir
+  codigo invalido em Python, Java, C/C++ e JS/TS.
+- [ ] **APP-FIND-SIMILARITY-01: similaridade local padronizada nas buscas.**
+  Oferecer `Similarity` como quarto modo opt-in nas superficies Find compativeis,
+  com algoritmo `SequenceMatcher` ou Levenshtein e threshold inteiro de 0 a 100.
+  Definir unidade de comparacao por tool, ranking, sobreposicao e contagem;
+  limitar entradas/resultados/custo e executar processamento pesado fora da GUI.
+  Este modo local e deterministico deve ser separado de
+  `CE-FIND-AI-SIMILARITY-01` e incompatibilidades com Regex/Whole Word devem ser
+  visiveis, nao resolvidas silenciosamente.
+- [ ] **CE-PYTHON-TRIPLE-QUOTE-SCOPE-01: classificar triple quotes por contexto.**
+  Usar AST/tokens para distinguir strings comuns, docstrings e casos incompletos
+  delimitados por `'''` ou `\"\"\"` nos escopos Find, highlighting, outline e
+  comentarios. Nunca classificar toda triple quote como comentario; em erro de
+  parse, usar fallback conservador e informar a limitacao.
+- [ ] **GOOGLE-TRANSLATE-SHORTCUTS-01: cobrir comandos traduziveis da tool.**
+  Inventariar botoes e acoes do Google Translate e registrar shortcuts
+  configuraveis sem conflitos, reutilizando `APP-TOOLS-SHORTCUTS-01`. Desabilitar
+  comandos sem entrada valida, impedir ativacao dupla e refletir o registro
+  efetivo em F1, menus, tooltips e acessibilidade.
+
+### COULD - Analise E Novas Ferramentas
+
+- [ ] **CODE-REDUNDANCY-01: detectar duplicacao e similaridade de codigo.**
+  Criar uma analise separada de clone exato e redundancia aproximada em niveis
+  configuraveis, inicialmente com `SequenceMatcher`/Levenshtein apenas como
+  baseline. Comparar por blocos/simbolos conscientes da linguagem, excluir
+  generated/vendor por padrao, limitar arquivos/bytes/pares e apresentar origem,
+  percentual e justificativa sem alterar codigo automaticamente.
+- [ ] **UML-VISUAL-TOOLS-01: produzir UML, diagramas e flowcharts.** Definir uma
+  colecao de artefatos visuais com modelo intermediario versionado, edicao,
+  validacao e exportacao, incluindo flowchart derivado de algoritmo quando a
+  linguagem for suportada. Separar inferencia de edicao manual, manter o codigo
+  como fonte e exigir preview antes de qualquer sincronizacao reversa.
+- [ ] **AI-PSEUDOCODE-01: gerar pseudocodigo com LLM configurado.** Reutilizar
+  providers/agentes existentes para gerar pseudocodigo a partir de selecao,
+  arquivo ou simbolo, mostrando contexto enviado, limites, custo e diff/preview.
+  Nunca substituir codigo automaticamente, nao enviar documentos sem
+  consentimento e oferecer fallback ou erro honesto sem provider.
+- [ ] **CE-TAB-DETACH-01: destacar tab ou grupo de arquivos em janela propria.**
+  Depois das fundacoes multi-window e split, permitir mover uma tab ou grupo para
+  uma janela do Editor e reacopla-lo sem duplicar documento, watcher, autosave,
+  recovery ou atalhos. Preservar geometria, foco e tema por owner e impedir que o
+  fechamento de uma janela descarte buffers pertencentes a outra.
+
+### Requisitos Absorvidos Por IDs Existentes
+
+- `APP-FEEDBACK-01` deve expor a entrada descoberta em `Help`, mantendo preview,
+  privacidade, consentimento e comportamento offline ja especificados.
+- `CE-SELECTION-OCCURRENCES-01` passa a ter default habilitado para novos perfis,
+  preservando a opcao explicita de desligar e os limites existentes.
+- `TOOL-DOCK-PLACEMENT-ACTIONS-01`, `APP-MULTI-WINDOW-01`,
+  `CE-MULTI-WINDOW-01` e `APP-TOOL-MULTI-INSTANCE-01` cobrem uso em varios
+  monitores, janela separada e instancias independentes de Editor/Clock/tools.
+- `CE-PARAGRAPH-NAV-01` ja inclui `Ctrl+Shift+Up/Down` estendendo selecao ate os
+  limites de paragrafo; `CE-VOICE-PROGRAMMING-01` ja inclui transcricao e conversa
+  por voz com auditoria do SecretaryRobot.
+- `FE-SEARCH-REPLACE-SECTIONS-01` ja exige uma secao Replace distinta;
+  `CE-FOLDER-SESSION-01` e sua regressao de troca ja cobrem restauracao de tabs
+  por pasta; qualquer falha nova deve reabrir somente uma regressao reproduzida.
+- `CE-FIND-HIGHLIGHT-ALIGNMENT-01` preserva o relato de marcadores deslocados ou
+  matches incorretos, incluindo o caso anteriormente informado de
+  `self.node_requested`; a nova validacao deve provar spans exatos antes de editar.
 
 ## Fila Imediata - Clarify Editor (18/10/2026)
 
@@ -172,12 +368,21 @@ checkboxes. O mapeamento integral e as decisoes ficam em
   permanecem em seu proprio inicio. `Shift+Home` conserva a ancora e nenhuma
   rota altera texto, revisao ou pilha de undo. Evidencia em
   [Clarify Editor Smart Home Visual Line](reports/CLARIFY_EDITOR_SMART_HOME_VISUAL_LINE_2026_10_25.md).
-- [ ] **FE-COMPACT-ISOLATION-01: impedir opcoes Advanced ocultas no modo Compact.**
+- [x] **FE-COMPACT-ISOLATION-01: impedir opcoes Advanced ocultas no modo Compact.**
   O plano imutavel de uma pesquisa Compact deve usar somente controles visiveis e
   defaults documentados; valores antigos de filtros/condicoes Advanced nao podem
   alterar candidatos, cache ou resultados enquanto ocultos. Alternar modos deve
   preservar os valores para retorno ao Advanced sem aplica-los no Compact, com
   identidade de cache, presets e testes comparativos explicitos.
+  Entregue em 10/12/2026: Compact constroi uma fotografia operacional com tipo
+  `Any`, nenhuma condicao ou filtro Advanced do usuario, formatos long/human
+  padrao e somente as exclusoes documentadas `node_modules`, `.git` e
+  `__pycache__`. A identidade incremental inclui o modo e invalida o universo ao
+  alternar; mudancas em controles ocultos nao invalidam nem alteram o plano
+  Compact. Advanced preserva e restaura integralmente filtros, condicoes, tipo e
+  presets. Tree/Table, operacao pausada e lifecycle mantem ownership sem callbacks
+  tardios. Evidencia em
+  `docs/reports/CLARIFY_FE_COMPACT_ISOLATION_2026_12_10.md`.
 - [ ] **APP-TOOL-TAB-CLOSE-01: fechar a ferramenta ativa com Ctrl+W.** Quando o
   foco pertencer ao workspace principal, `Ctrl+W` fecha a aba de ferramenta ativa
   usando seu contrato de close/cancel/recovery. No Clarify Editor, definir

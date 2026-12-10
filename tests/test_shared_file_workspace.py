@@ -190,7 +190,7 @@ def test_tab_tracking_after_layout_reorder_and_close(workspace_host):
 
 @pytest.mark.parametrize("scope", ["file", "folder", "selected"])
 @pytest.mark.parametrize("view", [0, 1])
-def test_toggle_preserves_state_selection_results_and_cache(tmp_path, docks, scope, view):
+def test_toggle_preserves_state_and_results_with_mode_specific_cache(tmp_path, docks, scope, view):
     chosen = tmp_path / "chosen.txt"
     chosen.write_text("needle")
     dock = docks()
@@ -209,19 +209,115 @@ def test_toggle_preserves_state_selection_results_and_cache(tmp_path, docks, sco
     dock._last_content_search_universe = cached
     selected = dock._selected_result_paths()
     results = dock.last_search_results
+    compact_signature = None
     for mode in ("compact", "advanced", "compact"):
         dock.workspace_mode.buttons[mode].click()
         assert dock.get_workspace_mode() == mode
-        assert dock._snapshot_target()[-1] == signature
+        current_signature = dock._snapshot_target()[-1]
+        if mode == "advanced":
+            assert current_signature == signature
+        elif compact_signature is None:
+            compact_signature = current_signature
+            assert compact_signature != signature
+        else:
+            assert current_signature == compact_signature
         assert dock._selected_result_paths() == selected
         assert dock.last_search_results is results
-        assert dock._last_content_search_universe is cached
+        assert dock._last_content_search_universe is None
         assert dock.content_panel.get_query() == "needle"
         assert dock.replace_panel.get_replacement() == "updated"
     assert dock.section_filters.isHidden() and dock.section_conditions.isHidden()
-    assert "txt" in dock.workspace_mode.summary.text()
-    assert tr("file_explorer.filter_conditions").format(1, "AND") in dock.workspace_mode.summary.text()
+    assert "txt" not in dock.workspace_mode.summary.text()
+    assert tr("file_explorer.filter_conditions").format(1, "AND") not in dock.workspace_mode.summary.text()
+    assert dock.filter_panel.get_filters()["extensions"] == ["txt"]
+    assert dock.filter_panel.get_filters()["depth"] == 2
+    assert len(dock.conditions_grid.get_conditions()) == 1
     assert dock.workspace_mode.mapTo(dock, QPoint()).y() < dock.section_directory.mapTo(dock, QPoint()).y()
+
+
+def test_compact_plan_ignores_hidden_advanced_state_and_cache_identity(tmp_path, docks, monkeypatch):
+    chosen = tmp_path / "chosen.txt"
+    chosen.write_text("needle")
+    dock = docks()
+    dock.ed_directory.setText(str(tmp_path))
+    dock.ed_exc.clear()
+    dock.content_panel.set_query("needle")
+    dock.filter_panel.set_filters({"extensions": ["txt"], "depth": 2})
+    dock.conditions_grid.set_conditions(
+        [{"field": "content", "operator": "contains", "value": "missing"}]
+    )
+    dock.combo_type.setCurrentIndex(dock.combo_type.findData("dirs"))
+    dock.set_workspace_mode("compact")
+
+    signature = dock._snapshot_target()[-1]
+    cached = {"target_signature": signature}
+    dock._last_content_search_universe = cached
+    dock.filter_panel.set_filters({"extensions": ["md"], "depth": 4})
+    dock.conditions_grid.set_conditions(
+        [{"field": "content", "operator": "contains", "value": "other"}]
+    )
+    dock.combo_type.setCurrentIndex(dock.combo_type.findData("files"))
+
+    assert dock._snapshot_target()[-1] == signature
+    assert dock._last_content_search_universe is cached
+
+    captured = {}
+    monkeypatch.setattr(
+        dock,
+        "_launch_operation",
+        lambda kind, parameters: captured.update(kind=kind, parameters=parameters),
+    )
+    dock._list_files()
+    assert captured["kind"] == "search"
+    assert "extensions" not in captured["parameters"]["filters"]
+    assert "depth" not in captured["parameters"]["filters"]
+    assert captured["parameters"]["filters"]["type"] == "any"
+    assert captured["parameters"]["conditions"] == []
+    assert captured["parameters"]["logic_operator"] == "AND"
+    dock.set_workspace_mode("advanced")
+    assert dock.filter_panel.get_filters()["extensions"] == ["md"]
+    assert dock.filter_panel.get_filters()["depth"] == 4
+    assert dock.conditions_grid.get_conditions()[0]["value"] == "other"
+    assert dock.combo_type.currentData() == "files"
+
+
+@pytest.mark.parametrize("view", [0, 1])
+def test_compact_search_uses_defaults_then_advanced_restores_filters(tmp_path, docks, qtbot, view):
+    chosen = tmp_path / "chosen.txt"
+    sibling = tmp_path / "sibling.md"
+    chosen.write_text("needle")
+    sibling.write_text("needle")
+    dock = docks()
+    dock.combo_view_mode.setCurrentIndex(view)
+    dock._user_manually_changed_view = True
+    dock.ed_directory.setText(str(tmp_path))
+    dock.ed_exc.clear()
+    dock.content_panel.set_query("needle")
+    dock.filter_panel.set_filters({"extensions": ["txt"]})
+
+    dock.set_workspace_mode("compact")
+    dock._list_files()
+    qtbot.waitUntil(lambda: not dock._operation_running(), timeout=3000)
+    assert set(dock.last_search_results) == {str(chosen), str(sibling)}
+
+    dock.set_workspace_mode("advanced")
+    assert dock.filter_panel.get_filters()["extensions"] == ["txt"]
+    dock._list_files()
+    qtbot.waitUntil(lambda: not dock._operation_running(), timeout=3000)
+    assert set(dock.last_search_results) == {str(chosen)}
+
+
+def test_compact_table_sync_does_not_reapply_hidden_advanced_filters(tmp_path, docks):
+    chosen = tmp_path / "chosen.txt"
+    sibling = tmp_path / "sibling.md"
+    chosen.write_text("needle")
+    sibling.write_text("needle")
+    dock = docks()
+    dock.filter_panel.set_filters({"extensions": ["txt"]})
+    dock.set_workspace_mode("compact")
+    dock.last_search_results = {str(chosen): [], str(sibling): []}
+    dock._sync_search_to_table()
+    assert dock.table_manager.table.rowCount() == 2
 
 
 @pytest.mark.parametrize("action", ["resume", "cancel", "close", "delete"])
@@ -249,8 +345,9 @@ def test_toggle_paused_worker_no_extra_operation_or_late_callbacks(tmp_path, doc
     signature = dock._snapshot_target()[-1]
     dock.workspace_mode.buttons["compact"].click()
     assert dock._worker is worker and dock._operation_generation == generation
-    assert dock._snapshot_target()[-1] == signature
-    assert "txt" in dock.workspace_mode.summary.text()
+    assert dock._snapshot_target()[-1] != signature
+    assert dock._last_content_search_universe is None
+    assert "txt" not in dock.workspace_mode.summary.text()
     if action == "resume":
         dock.executor.resume()
     elif action == "cancel":
@@ -277,8 +374,10 @@ def test_summary_plain_bounded_updated_by_preset_clear_and_language(docks):
     dock.set_workspace_mode("compact")
     dock.filter_panel.set_filters({"extensions_text": "<b>txt</b>" * 2500, "use_ext_filter": True})
     assert len(dock.workspace_mode.summary.text()) <= 1024
-    assert "<b>" in dock.workspace_mode.summary.text()
+    assert "<b>" not in dock.workspace_mode.summary.text()
     dock._apply_filters_to_widgets({"extensions": ["md"]})
+    assert "md" not in dock.workspace_mode.summary.text()
+    dock.set_workspace_mode("advanced")
     assert "md" in dock.workspace_mode.summary.text()
     dock.filter_panel.clear_filters()
     assert "md" not in dock.workspace_mode.summary.text()

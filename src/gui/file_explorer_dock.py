@@ -93,6 +93,7 @@ PROGRESS_DIALOG_LABEL_WIDTH = 500
 PROGRESS_ITEM_MAX_CHARS = 72
 OPERATION_LOG_MAX_ENTRIES = 200
 OPERATION_LOG_MAX_ENTRY_CHARS = 512
+COMPACT_DEFAULT_EXCLUDE_DIRS = ("node_modules", ".git", "__pycache__")
 
 
 class FileExplorerDock(BaseDock):
@@ -196,12 +197,12 @@ class FileExplorerDock(BaseDock):
         self.ed_directory.textChanged.connect(self._invalidate_target_cache)
         self.chk_recursive.toggled.connect(self._invalidate_target_cache)
         self.chk_all.toggled.connect(self._invalidate_target_cache)
-        self.combo_type.currentIndexChanged.connect(self._invalidate_target_cache)
+        self.combo_type.currentIndexChanged.connect(self._invalidate_advanced_target_cache)
         self.ed_inc.textChanged.connect(self._invalidate_target_cache)
         self.ed_exc.textChanged.connect(self._invalidate_target_cache)
         self.filename_panel.pattern_changed.connect(self._invalidate_target_cache)
         self.content_panel.query_changed.connect(self._invalidate_target_cache)
-        self.filter_panel.filters_changed.connect(self._invalidate_target_cache)
+        self.filter_panel.filters_changed.connect(self._invalidate_advanced_target_cache)
         self.search_options_panel.options_changed.connect(self._invalidate_target_cache)
         self.results_tree.itemSelectionChanged.connect(self._on_target_selection_changed)
         self.table_manager.table.itemSelectionChanged.connect(self._on_target_selection_changed)
@@ -785,6 +786,11 @@ class FileExplorerDock(BaseDock):
     def _invalidate_target_cache(self, *_args):
         self._last_content_search_universe = None
 
+    def _invalidate_advanced_target_cache(self, *_args):
+        """Invalidate only when the changed Advanced controls are operational."""
+        if getattr(self, "_workspace_mode", "advanced") == "advanced":
+            self._invalidate_target_cache()
+
     def _on_reuse_previous_toggled(self, enabled: bool) -> None:
         """Persist the explicit refinement choice; disabling drops stale state."""
         self.settings.setValue("reuse_previous_results", bool(enabled))
@@ -839,21 +845,21 @@ class FileExplorerDock(BaseDock):
             raise ValueError("Folder target must be an existing directory")
         if scope != "selected" and not os.access(value, os.R_OK):
             raise ValueError("Target path is not readable")
+        effective = self._effective_operation_settings()
         signature = (scope, root, tuple(paths) if paths is not None else None,
                      self.chk_recursive.isChecked() if scope == "folder" else False,
                      self.chk_all.isChecked() if scope == "folder" else True,
                      file_revision(os.stat(paths[0])) if scope == "file" else None,
+                     self._workspace_mode,
                      tuple(sorted(self._get_search_options().items())),
-                     tuple(tuple(sorted(condition.items())) for condition in self.conditions_grid.get_conditions()),
-                     self.conditions_grid.get_logic_operator(),
-                     self.filter_panel.chk_use_ext_filter.isChecked(),
-                     tuple(self.filter_panel.get_filters()["extensions"]),
-                     self.combo_type.currentData(),
+                     tuple(tuple(sorted(condition.items())) for condition in effective["conditions"]),
+                     effective["logic_operator"],
+                     effective["type_filter"],
                      self.filename_panel.get_pattern(),
                      self.content_panel.ed_query.document().revision(),
                      self.ed_inc.text().strip(),
                      self.ed_exc.text().strip(),
-                     self._freeze_cache_value(self.filter_panel.get_filters()))
+                     self._freeze_cache_value(effective["panel_filters"]))
         return scope, value if scope != "selected" else root, root, paths, signature
 
     @staticmethod
@@ -979,13 +985,13 @@ class FileExplorerDock(BaseDock):
         )
         logger.info("[DEBUG] File paths: %s", list(self.last_search_results.keys()))
 
-        # Get Advanced Filters if enabled
+        effective = self._effective_operation_settings()
         advanced_filters = None
-        if hasattr(self, 'filter_panel') and (not self.filter_panel.isCheckable() or self.filter_panel.isChecked()):
-            advanced_filters = self.filter_panel.get_filters()
+        if self._workspace_mode == "advanced":
+            advanced_filters = effective["panel_filters"]
             logger.info(f"Advanced Filters ENABLED: {advanced_filters}")
         else:
-            logger.info("Advanced Filters DISABLED or not available")
+            logger.info("Advanced Filters INACTIVE in Compact Mode")
 
         # Extract file paths from matches dictionary
         files_data = []
@@ -1011,7 +1017,9 @@ class FileExplorerDock(BaseDock):
                         "name": os.path.basename(file_path),
                         "size": stat_info.st_size,
                         "mtime": stat_info.st_mtime,
-                        "permissions": self._format_permissions(stat_info, long_format=self.chk_long.isChecked()),
+                        "permissions": self._format_permissions(
+                            stat_info, long_format=effective["long_format"]
+                        ),
                         "path": file_path,
                         "is_dir": is_dir,
                     }
@@ -1032,7 +1040,7 @@ class FileExplorerDock(BaseDock):
             files_data.sort(key=lambda x: x["path"].lower())
 
         # Populate table
-        human_readable = self.chk_human.isChecked()
+        human_readable = effective["human_readable"]
         logger.info(f"[DEBUG] Calling table_manager.populate() with {len(files_data)} files")
         self.table_manager.populate(files_data, human_readable=human_readable)
 
@@ -1239,17 +1247,16 @@ class FileExplorerDock(BaseDock):
         if target_scope == "folder":
             self._add_to_recent(directory)
 
-        # Get options
+        # Snapshot mode-sensitive options once; workers receive immutable copies.
+        effective = self._effective_operation_settings()
         show_hidden = self.chk_all.isChecked()
-        human_readable = self.chk_human.isChecked()
+        human_readable = effective["human_readable"]
         recursive = self.chk_recursive.isChecked() if target_scope == "folder" else False
-        long_format = self.chk_long.isChecked()
+        long_format = effective["long_format"]
 
-        # Get file type filter (use data for i18n-safe comparison)
-        type_filter_data = self.combo_type.currentData()
+        type_filter_data = effective["type_filter"]
 
-        # Get advanced filters
-        filters = self._build_filters()
+        filters = self._build_filters(effective["panel_filters"])
         self._cancel_requested = False
 
         # Add type filter to filters dict
@@ -1274,8 +1281,8 @@ class FileExplorerDock(BaseDock):
                                      "Multi-query input exceeds the 64 KiB limit")
                 return
         content_query = self.content_panel.get_query()
-        conditions = self.conditions_grid.get_conditions()
-        logic_operator = self.conditions_grid.get_logic_operator()
+        conditions = effective["conditions"]
+        logic_operator = effective["logic_operator"]
         try:
             self.executor._prepare_conditions(conditions, logic_operator)
         except (ValueError, TypeError, UnicodeError, re.error) as exc:
@@ -1409,9 +1416,10 @@ class FileExplorerDock(BaseDock):
             # Return early - results will be handled by _on_browse_finished()
             return
 
-    def _build_filters(self) -> Dict[str, Any]:
+    def _build_filters(self, panel_filters: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """Build filter dictionary from filter panel AND extension/glob fields."""
-        panel_filters = self.filter_panel.get_filters()
+        if panel_filters is None:
+            panel_filters = self._effective_operation_settings()["panel_filters"]
 
         # Convert to format expected by FileListExecutor
         filters = {}
@@ -2276,7 +2284,7 @@ class FileExplorerDock(BaseDock):
 
     def _on_conditions_changed(self, conditions: list):
         """Handle advanced conditions changes."""
-        self._invalidate_target_cache()
+        self._invalidate_advanced_target_cache()
 
     def _report_result_errors(self, result):
         """Keep completion diagnostics bounded and visible without repeated modals."""
@@ -2432,10 +2440,40 @@ class FileExplorerDock(BaseDock):
     def get_workspace_mode(self):
         return self._workspace_mode
 
+    def _effective_operation_settings(self) -> Dict[str, Any]:
+        """Return the mode-specific values used to build an immutable operation."""
+        if getattr(self, "_workspace_mode", "advanced") == "advanced":
+            return {
+                "panel_filters": self.filter_panel.get_filters(),
+                "conditions": self.conditions_grid.get_conditions(),
+                "logic_operator": self.conditions_grid.get_logic_operator(),
+                "type_filter": self.combo_type.currentData() or "any",
+                "long_format": self.chk_long.isChecked(),
+                "human_readable": self.chk_human.isChecked(),
+            }
+        return {
+            "panel_filters": {
+                "regex": {"pattern": "", "enabled": False},
+                "size": {"min": None, "max": None},
+                "mtime": {"after": None, "before": None},
+                "extensions": [],
+                "use_ext_filter": False,
+                "extensions_text": "",
+                "depth": 0,
+                "exclude_dirs": list(COMPACT_DEFAULT_EXCLUDE_DIRS),
+            },
+            "conditions": [],
+            "logic_operator": "AND",
+            "type_filter": "any",
+            "long_format": True,
+            "human_readable": True,
+        }
+
     def set_workspace_mode(self, mode: str, *, persist=True):
-        """Switch presentation only; keep scopes, cache, selection and workers intact."""
+        """Switch mode without mutating hidden values or an active worker plan."""
         if mode not in ("compact", "advanced"):
             raise ValueError("Unknown workspace mode")
+        previous_mode = getattr(self, "_workspace_mode", None)
         self._workspace_mode = mode
         self.workspace_mode.set_mode(mode)
         advanced = mode == "advanced"
@@ -2444,12 +2482,15 @@ class FileExplorerDock(BaseDock):
             widget.setVisible(advanced)
         if hasattr(self, "section_presets"):
             self.section_presets.setVisible(advanced)
+        if previous_mode is not None and previous_mode != mode:
+            self._invalidate_target_cache()
         self._update_compact_filter_summary()
         if persist and not self.dialog_mode:
             self.settings.setValue("workspace_mode", mode)
 
     def _update_compact_filter_summary(self, *_args):
-        filters = self.filter_panel.get_filters()
+        effective = self._effective_operation_settings()
+        filters = effective["panel_filters"]
         parts = []
         if filters["use_ext_filter"]:
             extensions = filters["extensions"]
@@ -2468,15 +2509,15 @@ class FileExplorerDock(BaseDock):
             parts.append(tr("file_explorer.filter_depth").format(filters["depth"]))
         if filters["exclude_dirs"]:
             parts.append(tr("file_explorer.filter_exclusions").format(len(filters["exclude_dirs"])))
-        conditions = self.conditions_grid.get_conditions()
+        conditions = effective["conditions"]
         if conditions:
             parts.append(tr("file_explorer.filter_conditions").format(
-                len(conditions), self.conditions_grid.get_logic_operator()))
+                len(conditions), effective["logic_operator"]))
         if self.ed_inc.text().strip():
             parts.append(tr("file_explorer.filter_include_globs"))
         if self.ed_exc.text().strip():
             parts.append(tr("file_explorer.filter_exclude_globs"))
-        if self.combo_type.currentData() != "any":
+        if effective["type_filter"] != "any":
             parts.append(self.combo_type.currentText())
         self.workspace_mode.set_summary(tr("file_explorer.active_filters").format(
             "; ".join(parts) if parts else tr("file_explorer.no_advanced_filters")))
@@ -2509,7 +2550,7 @@ class FileExplorerDock(BaseDock):
         self.section_filters.header_button.setToolTip(tr("file_list.tooltip_use_ext_filter"))
 
     def _on_extension_filter_changed(self, *_args):
-        self._invalidate_target_cache()
+        self._invalidate_advanced_target_cache()
         self._update_extension_filter_state()
 
     def _set_progress_value(self, value):
