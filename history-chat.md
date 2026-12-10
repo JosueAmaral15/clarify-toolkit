@@ -6449,3 +6449,15 @@ Plano imediato:
   `docs/reports/CLARIFY_APP_TOOL_TAB_CLOSE_2026_12_10.md`.
 - The protected untracked files remain byte-identical. Commit and push follow
   after final documentation and diff verification; no next task has started.
+
+## 2026-12-10 - APP-TOOL-TAB-CLOSE-01 published
+
+- Feature commit `8d635c5` (`feat(workspace): close active tab with Ctrl+W`)
+  was pushed to
+  `origin/COM-4fe6b92f-e3cc-4170-9f73-83923d2edc7d`.
+- The final focused guarded rerun passed 7 tests with 198.0 MiB peak tree RSS.
+  The broader stage evidence remains 121 passed and 22 suite-marked skips.
+- `example.py`, `docs/short-description.txt` and `audit-gitleaks.json` remain
+  untracked, outside the commit and byte-identical to their recorded hashes.
+- No subsequent canonical task or automation was started; `APP-JOB-CENTER-01`
+  is the next documented item and requires a separate bounded stage.
