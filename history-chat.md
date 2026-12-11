@@ -6468,6 +6468,19 @@ Plano imediato:
   untracked and byte-identical. Commit and push follow final diff verification;
   no subsequent task has started.
 
+## 2026-12-11 - APP-JOB-CENTER-01 published
+
+- Feature commit `9a59e4e` (`feat(jobs): add bounded application job center`)
+  was pushed to
+  `origin/COM-e1a12aab-af42-4f3b-89e4-fd3fca9f081b`.
+- The post-commit guarded rerun passed all 6 focused tests with 195.7 MiB peak
+  tree RSS and no native crash, timeout or guard abort.
+- The complete distinct stage evidence is 133 passing tests plus the guarded
+  offscreen render and static gates recorded in
+  `docs/reports/CLARIFY_APP_JOB_CENTER_2026_12_11.md`.
+- The three protected files remain untracked, outside the commits and
+  byte-identical. No subsequent canonical task or automation was started.
+
 ## 2026-12-10 - APP-TOOL-TAB-CLOSE-01 completed
 
 - The final baseline proved six missing central-routing behaviors while the
