@@ -5,6 +5,7 @@ Extracted from app.py (v2.9.114).
 # pylint: disable=no-name-in-module  # Qt dynamic modules
 
 from datetime import datetime
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QLabel, QProgressBar, QTextEdit, QPushButton
 
 from src.i18n.translator import tr
@@ -16,6 +17,9 @@ class ProgressDetailsDialog(QDialog):
     Shown when user clicks the expand button on a progress bar.
     Enhanced with time estimation and statistics (v2.5.0+).
     """
+
+    cancel_requested = Signal()
+    pause_requested = Signal(bool)
 
     def __init__(self, task_name: str, parent=None):
         super().__init__(parent)
@@ -60,64 +64,52 @@ class ProgressDetailsDialog(QDialog):
         btn_layout = QHBoxLayout()
 
         self.btn_minimize = QPushButton(tr("progress_details.btn_minimize"))
-        self.btn_minimize.clicked.connect(self.accept)
+        self.btn_minimize.clicked.connect(self.hide)
         btn_layout.addWidget(self.btn_minimize)
 
         # Pause/Resume button (NEW - v2.5.0+)
         self.btn_pause = QPushButton(f"⏸ {tr('progress_details.btn_pause')}")
         self.btn_pause.setCheckable(True)
+        self.btn_pause.toggled.connect(self.pause_requested)
         btn_layout.addWidget(self.btn_pause)
 
         self.btn_cancel = QPushButton(f"✖ {tr('progress_details.btn_cancel')}")
-        self.btn_cancel.clicked.connect(self.reject)
+        self.btn_cancel.clicked.connect(self.cancel_requested)
         btn_layout.addWidget(self.btn_cancel)
 
         btn_layout.addStretch()
         layout.addLayout(btn_layout)
 
-    def update_progress(self, current: int, total: int, message: str = ""):
-        """Update progress bar, status, and statistics (v2.5.0+)."""
+    def update_progress(
+        self,
+        current: int,
+        total: int,
+        message: str = "",
+        statistics: str = "",
+        state: str = "running",
+    ):
+        """Render owner-provided timing so this view never invents an ETA."""
         self.progress_bar.setMaximum(total)
         self.progress_bar.setValue(current)
 
         percent = (current / total * 100) if total > 0 else 0
         status = f"Progress: {current}/{total} ({percent:.1f}%)"
 
-        # Calculate time estimation (NEW - v2.5.0+)
         now = datetime.now()
-        elapsed = (now - self.start_time).total_seconds()
-
-        if current > 0 and total > 0:
-            # Calculate ETA
-            speed = current / elapsed if elapsed > 0 else 0
-            remaining = total - current
-            eta_seconds = remaining / speed if speed > 0 else 0
-
-            # Format time strings
-            def format_time(seconds):
-                if seconds < 60:
-                    return f"{int(seconds)}s"
-                elif seconds < 3600:
-                    return f"{int(seconds / 60)}m {int(seconds % 60)}s"
-                else:
-                    hours = int(seconds / 3600)
-                    minutes = int((seconds % 3600) / 60)
-                    return f"{hours}h {minutes}m"
-
-            elapsed_str = format_time(elapsed)
-            eta_str = format_time(eta_seconds) if eta_seconds > 0 else "calculating..."
-
-            status += f" | Elapsed: {elapsed_str} | ETA: {eta_str}"
-
-            # Update statistics label
-            speed_str = f"{speed:.2f} files/sec" if speed >= 1 else f"{speed*60:.1f} files/min"
-            self.stats_label.setText(f"Speed: {speed_str} | Total time: {elapsed_str}")
+        self.stats_label.setText(statistics)
+        self.btn_pause.setEnabled(state not in {"completed", "failed", "cancelled", "cancelling"})
+        self.btn_cancel.setEnabled(state not in {"completed", "failed", "cancelled", "cancelling"})
 
         if message:
             status += f"\n{message}"
 
         self.status_label.setText(status)
         self.last_update_time = now
+
+    def closeEvent(self, event):  # pylint: disable=invalid-name
+        """Closing details keeps the underlying job running in the center."""
+        self.hide()
+        event.ignore()
 
     def add_log(self, message: str):
         """Add a log entry to details text."""

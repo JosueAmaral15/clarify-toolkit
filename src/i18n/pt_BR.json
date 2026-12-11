@@ -1779,6 +1779,7 @@
     "presets_dialog.group_details": "Detalhes da Predefinição",
     "presets_dialog.title": "Predefinições de Operação",
     "processing_modal.btn_cancel": "Cancelar",
+    "processing_modal.btn_background": "Executar em segundo plano",
     "processing_modal.lbl_initializing": "Inicializando...",
     "processing_modal.tooltip_minimize": "Minimizar",
     "progress.tooltip_close": "Fechar barra de progresso",
@@ -2851,12 +2852,30 @@
         "tooltip_remove_condition": "Remover esta linha de condição"
     },
     "progress_manager": {
-        "tooltip_toggle": "Mostrar/Ocultar barras de progresso",
-        "header_active_tasks": "<b>Tarefas Ativas ({count})</b>"
+        "tooltip_toggle": "Mostrar ou ocultar o centro de tarefas",
+        "header_active_tasks": "<b>Tarefas Ativas ({count})</b>",
+        "header_jobs": "<b>Tarefas: {active} ativas, {total} exibidas</b>",
+        "accessible_name": "Centro de tarefas"
     },
     "progress_bar": {
         "tooltip_resume": "Retomar tarefa",
-        "tooltip_pause": "Pausar tarefa"
+        "tooltip_pause": "Pausar tarefa",
+        "tooltip_cancel": "Cancelar tarefa",
+        "tooltip_return": "Voltar à ferramenta",
+        "tooltip_expand": "Mostrar detalhes da tarefa",
+        "tooltip_background": "Executar em segundo plano",
+        "tooltip_close": "Remover tarefa",
+        "owner_application": "Aplicativo",
+        "state_running": "Em execução",
+        "state_paused": "Pausada",
+        "state_cancelling": "Cancelando",
+        "state_completed": "Concluída",
+        "state_failed": "Falhou ou foi cancelada",
+        "started": "Iniciada",
+        "duration": "Duração",
+        "eta": "Estimativa",
+        "notification_complete": "Tarefa concluída",
+        "notification_failed": "Falha na tarefa"
     },
     "venn_diagram": {
         "lbl_region_instruction": "<i>Clique em uma região para ver chaves e valores</i>"

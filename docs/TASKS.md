@@ -396,12 +396,20 @@ checkboxes. O mapeamento integral e as decisoes ficam em
   F1, conflitos e rebuild por idioma reutilizam o registro efetivo, sem uma
   segunda rota no `EditorDock`. Evidencia em
   `docs/reports/CLARIFY_APP_TOOL_TAB_CLOSE_2026_12_10.md`.
-- [ ] **APP-JOB-CENTER-01: colocar operacoes em segundo plano e acompanha-las.**
+- [x] **APP-JOB-CENTER-01: colocar operacoes em segundo plano e acompanha-las.**
   Criar um centro unico, limitado e acessivel de jobs por tool/guia, com estado,
   progresso, inicio, duracao e estimativa honesta quando calculavel. Operacoes
   compativeis oferecem `Run in Background`, pausa/cancelamento cooperativos e
   retorno ao owner sem bloquear a GUI. Nao inventar ETA sem amostras; limpar jobs
   encerrados por politica limitada e integrar shutdown/lifecycle de `APP-THREAD-01`.
+  Entregue em 11/12/2026: o `ProgressManager` existente tornou-se o centro unico
+  e acessivel, preservando a API legada de registro. Cada job mostra owner,
+  estado, progresso, inicio e duracao; ETA aparece somente depois de tres amostras
+  crescentes. Jobs ativos nao podem ser descartados, o historico terminal e
+  limitado, logs sao limitados e referencias a owners sao fracas. Search/Replace
+  oferece `Run in Background`; o centro retorna a tool, pausa/cancela
+  cooperativamente e participa do shutdown sem assumir a vida da `QThread`.
+  Evidencia em `docs/reports/CLARIFY_APP_JOB_CENTER_2026_12_11.md`.
 - [x] **CE-FOLDER-SESSION-SWITCH-REGRESSION-01: provar troca entre projetos.**
   Validar o contrato entregue de sessoes ao fechar pasta A, abrir B e voltar a A:
   ordem, guia ativa, splits e buffers dirty recuperaveis devem permanecer isolados

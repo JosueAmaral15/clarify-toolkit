@@ -658,7 +658,10 @@ class InsertPanel(QWidget):
 
             self._current_task_id = f"insert_search_{uuid.uuid4().hex[:8]}"
             self._current_progress_widget = self.progress_manager.add_task(
-                self._current_task_id, f"Match Search: {words[:30]}"
+                self._current_task_id,
+                f"Match Search: {words[:30]}",
+                owner_name="Insert",
+                owner=self,
             )
 
         self._search_generation += 1

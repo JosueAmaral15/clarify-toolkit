@@ -807,6 +807,7 @@ class SearchReplacePanel(QWidget):
             parent=self,
             show_progress=True,
             show_cancel=True,
+            show_background=True,
         )
         if is_multi_query:
             query_count = multi_query_processor.get_query_count()
@@ -835,7 +836,10 @@ class SearchReplacePanel(QWidget):
                 else f"Search: {content_query[:30]}"
             )
             self._current_progress_widget = self.progress_manager.add_task(
-                self._current_task_id, task_label
+                self._current_task_id,
+                task_label,
+                owner_name="Search / Replace",
+                owner=self,
             )
 
         self._search_generation += 1
@@ -1436,6 +1440,7 @@ class SearchReplacePanel(QWidget):
             parent=self,
             show_progress=True,
             show_cancel=True,
+            show_background=True,
         )
         self._processing_modal.set_status("Discovering replacement targets...")
         self._processing_modal.start_loading_animation()
@@ -1446,7 +1451,10 @@ class SearchReplacePanel(QWidget):
 
             self._current_task_id = f"replace_{uuid.uuid4().hex[:8]}"
             self._current_progress_widget = self.progress_manager.add_task(
-                self._current_task_id, f"Replace: {request.query[:30]}"
+                self._current_task_id,
+                f"Replace: {request.query[:30]}",
+                owner_name="Search / Replace",
+                owner=self,
             )
 
         self._replace_generation += 1

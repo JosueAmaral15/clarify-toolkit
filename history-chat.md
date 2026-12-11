@@ -6431,6 +6431,43 @@ Plano imediato:
 - `example.py`, `docs/short-description.txt` and `audit-gitleaks.json` remain
   untracked and byte-identical. No product edit or test has occurred yet.
 
+## 2026-12-10 - APP-JOB-CENTER-01 paused by memory guard
+
+- The baseline reproduced all five missing job-center contracts. The first
+  implementation pass then passed 5 focused job-center tests plus 77 isolated
+  Search/Replace and Insert lifecycle/panel tests, with passing peak tree RSS
+  between 191.8 MiB and 242.3 MiB and no native crash.
+- AST/JSON/diff checks passed and the edited Python set passed Pylint E/F.
+- The required follow-up isolated run did not start: `clarify_guard.py` stopped
+  at 85.7% system RAM against the 85% limit. Live evidence showed only 522 MiB
+  available RAM and 4.0 GiB swap already used, mostly by ChatGPT/Chrome
+  processes outside this test process.
+- Per the safety boundary, the GUI test was not retried and the incomplete
+  stage was not committed or pushed. Resume from branch
+  `COM-e1a12aab-af42-4f3b-89e4-fd3fca9f081b` after system RAM is below the
+  guard threshold; rerun `tests/gui/test_job_center.py` first.
+- The three protected untracked files remain byte-identical and outside the
+  staged work.
+
+## 2026-12-11 - APP-JOB-CENTER-01 completed
+
+- Capacity returned with enough RAM headroom. The previously blocked focused
+  module passed all 6 tests, and the final distinct validation set reached 133
+  passing tests across the job center and compatible/shared lifecycle owners.
+- The existing progress manager now tracks bounded owner-aware jobs with state,
+  progress, start, duration, sampled ETA, weak return-to-owner navigation,
+  cooperative pause/cancel/background controls and shutdown integration.
+- Search/Replace processing can hide into the center without cancellation;
+  active jobs cannot be discarded and at most 10 terminal jobs plus 200 log
+  entries per job are retained. Terminal rows release old operation callbacks.
+- A guarded 760x360 offscreen render showed running, paused and completed rows
+  without clipping or overlap. Static compilation, JSON, diff and Pylint E/F
+  checks passed. Evidence is in
+  `docs/reports/CLARIFY_APP_JOB_CENTER_2026_12_11.md`.
+- `example.py`, `docs/short-description.txt` and `audit-gitleaks.json` remain
+  untracked and byte-identical. Commit and push follow final diff verification;
+  no subsequent task has started.
+
 ## 2026-12-10 - APP-TOOL-TAB-CLOSE-01 completed
 
 - The final baseline proved six missing central-routing behaviors while the
@@ -6461,3 +6498,16 @@ Plano imediato:
   untracked, outside the commit and byte-identical to their recorded hashes.
 - No subsequent canonical task or automation was started; `APP-JOB-CENTER-01`
   is the next documented item and requires a separate bounded stage.
+
+## 2026-12-10 - APP-JOB-CENTER-01 started
+
+- The user resumed the accepted queue after capacity became available.
+  Published checkpoint `39dc74d` and its remote branch match.
+- Work continues on fresh branch
+  `COM-e1a12aab-af42-4f3b-89e4-fd3fca9f081b`, limited to the canonical
+  central bounded job-center requirement.
+- The stage will reuse and audit the existing `ProgressManager`, compatible
+  Search/Replace and Insert operations, per-owner lifecycle, cooperative
+  pause/cancel controls, retention and application shutdown before editing.
+- `example.py`, `docs/short-description.txt` and `audit-gitleaks.json` remain
+  untracked and byte-identical. No product edit or test has occurred yet.

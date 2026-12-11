@@ -192,6 +192,9 @@ class WindowSettings:
 
             # User confirmed, wait for threads to finish
             main_window.statusBar().showMessage(tr("window_settings.status_canceling"))
+            progress_manager = getattr(main_window, "progress_manager", None)
+            if progress_manager is not None:
+                progress_manager.prepare_shutdown()
             if not thread_manager.wait_all_threads(timeout_ms=5000):
                 # Some threads didn't finish in time
                 reply = QMessageBox.critical(

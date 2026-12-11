@@ -2833,13 +2833,32 @@
     "tooltip_remove_condition": "Remove this condition row"
   },
   "progress_manager": {
-    "tooltip_toggle": "Show/Hide progress bars",
-    "header_active_tasks": "<b>Active Tasks ({count})</b>"
+    "tooltip_toggle": "Show or hide the job center",
+    "header_active_tasks": "<b>Active Tasks ({count})</b>",
+    "header_jobs": "<b>Jobs: {active} active, {total} shown</b>",
+    "accessible_name": "Job center"
   },
   "progress_bar": {
-    "tooltip_resume": "Resume task",
-    "tooltip_pause": "Pause task"
+    "tooltip_resume": "Resume job",
+    "tooltip_pause": "Pause job",
+    "tooltip_cancel": "Cancel job",
+    "tooltip_return": "Return to owner",
+    "tooltip_expand": "Show job details",
+    "tooltip_background": "Run in background",
+    "tooltip_close": "Remove job",
+    "owner_application": "Application",
+    "state_running": "Running",
+    "state_paused": "Paused",
+    "state_cancelling": "Cancelling",
+    "state_completed": "Completed",
+    "state_failed": "Failed or cancelled",
+    "started": "Started",
+    "duration": "Duration",
+    "eta": "ETA",
+    "notification_complete": "Task complete",
+    "notification_failed": "Task failed"
   },
+  "processing_modal.btn_background": "Run in Background",
   "venn_diagram": {
     "lbl_region_instruction": "<i>Click a region to view keys and values</i>"
   },

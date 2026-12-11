@@ -62,12 +62,14 @@ class ProcessingModal(QDialog):
 
     # Signal emitted when user clicks cancel
     cancel_requested = Signal()
+    background_requested = Signal()
 
     def __init__(self,
                  title: str = "Processing",
                  parent: Optional[QWidget] = None,
                  show_progress: bool = True,
-                 show_cancel: bool = True):
+                 show_cancel: bool = True,
+                 show_background: bool = False):
         """
         Args:
             title: Título do modal
@@ -90,6 +92,7 @@ class ProcessingModal(QDialog):
         self._is_minimized = False
         self._show_progress = show_progress
         self._show_cancel = show_cancel
+        self._show_background = show_background
 
         self._setup_ui()
         self._apply_styles()
@@ -158,6 +161,13 @@ class ProcessingModal(QDialog):
         # === Footer with buttons ===
         footer = QHBoxLayout()
         footer.addStretch()
+
+        if self._show_background:
+            self.btn_background = QPushButton(
+                tr("processing_modal.btn_background", "Run in Background")
+            )
+            self.btn_background.clicked.connect(self._on_background_clicked)
+            footer.addWidget(self.btn_background)
 
         if self._show_cancel:
             self.btn_cancel = QPushButton(tr("processing_modal.btn_cancel"))
@@ -292,6 +302,11 @@ class ProcessingModal(QDialog):
         self.btn_cancel.setEnabled(False)
         self.btn_cancel.setText("Canceling...")
         self.set_status("Cancellation requested, please wait...")
+
+    def _on_background_clicked(self):
+        """Hide this window without affecting the operation or its owner."""
+        self.background_requested.emit()
+        self.hide()
 
     def mark_completed(self, success: bool = True, message: str = ""):
         """
